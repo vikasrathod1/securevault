@@ -1,0 +1,368 @@
+// /** Core domain types for SecureVault. Kept dependency-free so any layer can import them. */
+
+// export type FileKind = 'image' | 'video' | 'document' | 'other';
+
+// /** Non-secret vault record. Never contains plaintext password/PIN or the derived key. */
+// export interface VaultRecord {
+//   id: string;
+//   name: string;
+//   createdAt: number;
+//   updatedAt: number;
+//   /** PBKDF2 salt for the password, base64. */
+//   passwordSalt: string;
+//   /** PBKDF2 salt for the PIN, base64. Present only if PIN unlock is enabled. */
+//   pinSalt?: string;
+//   /** AES-GCM encrypted canary value used to verify a derived key without decrypting real files. */
+//   verification: EncryptedPayloadRecord;
+//   /** Same canary, encrypted with the PIN-derived key. Present only if PIN unlock is enabled. */
+//   pinVerification?: EncryptedPayloadRecord;
+//   pinEnabled: boolean;
+//   autoLockMinutes: number; // 0 = never
+//   lockOnBlur: boolean;
+//   trashRetentionDays: number; // 0 = never auto-purge
+//   theme: 'light' | 'dark' | 'system';
+// }
+
+// /** Generic shape for anything encrypted with AES-256-GCM. */
+// export interface EncryptedPayloadRecord {
+//   /** Base64 ciphertext (includes GCM auth tag). */
+//   ciphertext: string;
+//   /** Base64 initialization vector (12 bytes). */
+//   iv: string;
+// }
+
+// export interface FileRecord {
+//   id: string;
+//   vaultId: string;
+//   originalName: string;
+//   mimeType: string;
+//   kind: FileKind;
+//   size: number;
+//   createdAt: number;
+//   updatedAt: number;
+//   albumId?: string;
+//   favorite: boolean;
+//   deleted: boolean;
+//   deletedAt?: number;
+//   /** Base64 IV used to encrypt the file blob (AES-256-GCM). */
+//   iv: string;
+//   thumbnailId?: string;
+//   /** SHA-256 hex digest of the original plaintext file, for integrity verification. */
+//   hash?: string;
+//   width?: number;
+//   height?: number;
+//   durationSeconds?: number;
+// }
+
+// /** The encrypted binary is stored separately from metadata so metadata queries never touch large blobs. */
+// export interface FileBlobRecord {
+//   id: string; // same id as FileRecord
+//   vaultId: string;
+//   encryptedBlob: Blob;
+// }
+
+// export interface ThumbnailRecord {
+//   id: string;
+//   fileId: string;
+//   vaultId: string;
+//   encryptedBlob: Blob;
+//   iv: string;
+//   mimeType: string;
+// }
+
+// export interface AlbumRecord {
+//   id: string;
+//   vaultId: string;
+//   name: string;
+//   createdAt: number;
+//   updatedAt: number;
+// }
+
+// export interface ShareLinkRecord {
+//   id: string;
+//   vaultId: string;
+//   fileId: string;
+//   token: string;
+//   createdAt: number;
+//   expiresAt?: number;
+//   passwordProtected: boolean;
+//   revoked: boolean;
+// }
+
+// export interface ScannerDocumentRecord {
+//   id: string;
+//   vaultId: string;
+//   createdAt: number;
+//   pages: number;
+//   encryptedBlob: Blob;
+//   iv: string;
+//   format: 'pdf' | 'jpg' | 'png';
+// }
+
+// export interface BackupMetadataRecord {
+//   id: string;
+//   vaultId: string;
+//   createdAt: number;
+//   fileCount: number;
+//   sizeBytes: number;
+// }
+
+// export type SortOrder = 'newest' | 'oldest' | 'name' | 'size' | 'type';
+// export type ViewMode = 'grid' | 'list';
+
+
+/** Core domain types for SecureVault. Kept dependency-free so any layer can import them. */
+
+export type FileKind = 'image' | 'video' | 'document' | 'other';
+
+/**
+ * Local user account.
+ *
+ * IMPORTANT:
+ * - Never store plaintext password.
+ * - passwordSalt is unique for every user.
+ * - passwordVerifier is only used to verify the password.
+ * - The actual vault encryption key must NEVER be stored here.
+ */
+export interface UserRecord {
+  id: string;
+
+  /** User's display name */
+  name: string;
+
+  /** Login using email */
+  email?: string;
+
+  /** Login using phone */
+  phone?: string;
+
+  /** Vault belonging to this user */
+  vaultId: string;
+
+  /**
+   * Random PBKDF2 salt used only for password authentication.
+   * Base64 encoded.
+   */
+  passwordSalt: string;
+
+  /**
+   * Derived password verifier.
+   * Never store the plaintext password.
+   */
+  passwordVerifier: string;
+
+  createdAt: number;
+  updatedAt: number;
+}
+
+/**
+ * Non-secret vault record.
+ *
+ * IMPORTANT:
+ * Never contains:
+ * - plaintext password
+ * - plaintext PIN
+ * - derived encryption key
+ */
+export interface VaultRecord {
+  id: string;
+
+  /**
+   * IMPORTANT FOR MULTI-USER:
+   * Every vault belongs to exactly one user.
+   */
+  userId: string;
+
+  name: string;
+
+  createdAt: number;
+  updatedAt: number;
+
+  /** PBKDF2 salt for the password, base64. */
+  passwordSalt: string;
+
+  /** PBKDF2 salt for the PIN, base64. Present only if PIN unlock is enabled. */
+  pinSalt?: string;
+
+  /** AES-GCM encrypted canary value used to verify a derived key without decrypting real files. */
+  verification: EncryptedPayloadRecord;
+
+  /** Same canary, encrypted with the PIN-derived key. Present only if PIN unlock is enabled. */
+  pinVerification?: EncryptedPayloadRecord;
+
+  pinEnabled: boolean;
+
+  autoLockMinutes: number; // 0 = never
+
+  lockOnBlur: boolean;
+
+  trashRetentionDays: number; // 0 = never auto-purge
+
+  theme: 'light' | 'dark' | 'system';
+}
+
+/** Generic shape for anything encrypted with AES-256-GCM. */
+export interface EncryptedPayloadRecord {
+  /** Base64 ciphertext (includes GCM auth tag). */
+  ciphertext: string;
+
+  /** Base64 initialization vector (12 bytes). */
+  iv: string;
+}
+
+export interface FileRecord {
+  id: string;
+
+  /**
+   * User who owns this file.
+   * Adding this makes multi-user queries safer and easier.
+   */
+  userId: string;
+
+  vaultId: string;
+
+  originalName: string;
+
+  mimeType: string;
+
+  kind: FileKind;
+
+  size: number;
+
+  createdAt: number;
+
+  updatedAt: number;
+
+  albumId?: string;
+
+  favorite: boolean;
+
+  deleted: boolean;
+
+  deletedAt?: number;
+
+  /** Base64 IV used to encrypt the file blob (AES-256-GCM). */
+  iv: string;
+
+  thumbnailId?: string;
+
+  /** SHA-256 hex digest of the original plaintext file, for integrity verification. */
+  hash?: string;
+
+  width?: number;
+
+  height?: number;
+
+  durationSeconds?: number;
+}
+
+/** The encrypted binary is stored separately from metadata so metadata queries never touch large blobs. */
+export interface FileBlobRecord {
+  id: string;
+
+  /** User who owns this file */
+  userId: string;
+
+  vaultId: string;
+
+  encryptedBlob: Blob;
+}
+
+export interface ThumbnailRecord {
+  id: string;
+
+  fileId: string;
+
+  /** User who owns this thumbnail */
+  userId: string;
+
+  vaultId: string;
+
+  encryptedBlob: Blob;
+
+  iv: string;
+
+  mimeType: string;
+
+  
+}
+
+export interface AlbumRecord {
+  id: string;
+
+  /** User who owns this album */
+  userId: string;
+
+  vaultId: string;
+
+  name: string;
+
+  createdAt: number;
+
+  updatedAt: number;
+}
+
+export interface ShareLinkRecord {
+  id: string;
+
+  /** User who created the share */
+  userId: string;
+
+  vaultId: string;
+
+  fileId: string;
+
+  token: string;
+
+  createdAt: number;
+
+  expiresAt?: number;
+
+  passwordProtected: boolean;
+
+  revoked: boolean;
+}
+
+export interface ScannerDocumentRecord {
+  id: string;
+
+  /** User who owns this document */
+  userId: string;
+
+  vaultId: string;
+
+  createdAt: number;
+
+  pages: number;
+
+  encryptedBlob: Blob;
+
+  iv: string;
+
+  format: 'pdf' | 'jpg' | 'png';
+}
+
+export interface BackupMetadataRecord {
+  id: string;
+
+  userId: string;
+
+  vaultId: string;
+
+  createdAt: number;
+
+  fileCount: number;
+
+  sizeBytes: number;
+}
+
+export type SortOrder =
+  | 'newest'
+  | 'oldest'
+  | 'name'
+  | 'size'
+  | 'type';
+
+export type ViewMode =
+  | 'grid'
+  | 'list';

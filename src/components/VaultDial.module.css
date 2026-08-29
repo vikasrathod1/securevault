@@ -1,0 +1,56 @@
+.dial {
+  display: inline-flex;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+  animation: spin 60s linear infinite;
+}
+
+.dial svg {
+  overflow: visible;
+}
+
+.ring {
+  fill: var(--mantine-color-graphite-8);
+  stroke: var(--mantine-color-graphite-6);
+  stroke-width: 2;
+}
+
+.tickMajor {
+  stroke: var(--mantine-color-brass-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tickMinor {
+  stroke: var(--mantine-color-graphite-4);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.indicator {
+  stroke: var(--mantine-color-brass-5);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: transform 0.4s ease;
+}
+
+.hub {
+  fill: var(--mantine-color-graphite-7);
+  stroke: var(--mantine-color-brass-6);
+  stroke-width: 1.5;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial {
+    animation: none;
+  }
+}
