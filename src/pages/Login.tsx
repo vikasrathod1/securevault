@@ -24,9 +24,7 @@ export function Login() {
   const navigate = useNavigate();
 
   // const unlock = useAuthStore((state) => state.unlock);
-  const unlock = useAuthStore((state) => state.unlock);
-
-  const setUser = useAuthStore((state) => state.setUser);
+  const unlock = useAuthStore((state) => state.unlock); //this is a function that will be used to unlock the vault after successful login
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
