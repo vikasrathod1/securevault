@@ -174,8 +174,8 @@ export function MyVault() {
  function getMimeType(
   file: FileRecord
 ): string {
-  const record =
-    file as Record<string, unknown>;
+const record =
+  file as unknown as Record<string, unknown>;
 
   const mimeType =
     record.mimeType ||
@@ -192,8 +192,8 @@ export function MyVault() {
 function getFileName(
   file: FileRecord
 ): string {
-  const record =
-    file as Record<string, unknown>;
+const record =
+  file as unknown as Record<string, unknown>;
 
   /*
    * Different possible filename fields.

@@ -182,6 +182,8 @@
 //     </Container>
 //   );
 // }
+
+
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -271,7 +273,6 @@ export function Upload() {
 
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [doneCount, setDoneCount] = useState(0);
 
   const [errorMessage, setErrorMessage] =
     useState<string | null>(null);
@@ -329,7 +330,6 @@ export function Upload() {
 
 
     setUploading(true);
-    setDoneCount(0);
 
 
     /*
@@ -394,18 +394,6 @@ export function Upload() {
                 }
               )
           );
-
-
-          if (
-            event.status === 'done'
-          ) {
-            setDoneCount(
-              (count) =>
-                count + 1
-            );
-          }
-
-
           if (
             event.status === 'error'
           ) {
